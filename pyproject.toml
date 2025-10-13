@@ -21,4 +21,5 @@ dev = [
     "sphinx>=7.0.0",
     "sphinx-rtd-theme>=1.0.0",
     "twine>=4.0.0",
+    "fusesoc>=2.4.4",
 ]
