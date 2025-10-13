@@ -1,0 +1,6 @@
+[submodule "siliconcompiler"]
+	path = siliconcompiler
+	url = https://github.com/ArkoshEternal/siliconcompiler
+[submodule "serv"]
+	path = serv
+	url = https://github.com/ArkoshEternal/serv
