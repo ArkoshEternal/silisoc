@@ -7,12 +7,7 @@ authors = [
 ]
 readme = "README.md"
 requires-python = ">=3.10"
-
-[tool.uv]
-editable = true
-
-[project.optional-dependencies]
-dev = [
+dependencies = [
     "pytest>=7.0.0",
     "black>=23.1.0",
     "flake8>=6.0.0",
@@ -22,4 +17,8 @@ dev = [
     "sphinx-rtd-theme>=1.0.0",
     "twine>=4.0.0",
     "fusesoc>=2.4.4",
+    "siliconcompiler"
 ]
+
+[tool.uv.sources]
+siliconcompiler = { path = "./siliconcompiler", editable = true }
