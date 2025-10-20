@@ -29,7 +29,7 @@ def main():
     home_dir = git.Repo('.', search_parent_directories=True).working_tree_dir
 
     # Temporary Behavior to Validate Imports
-    p = subprocess.run(["fusesoc", "run", f"--target={args.fusesoc_target}", args.fusesoc_core], capture_output=True, text=True, cwd=)
+    p = subprocess.run(["fusesoc", "run", f"--target={args.fusesoc_target}", args.fusesoc_core], capture_output=True, text=True, cwd=home_dir)
     if p.returncode != 0:
         print("Fusesoc run failed:")
         print(p.stderr)
