@@ -1,17 +1,14 @@
 """
-Python script takes in a fusesoc target and core and then 
-builds a siliconcompiler command to run it
+Program which translates a fusesoc target into 
+instructions for a siliconcompiler run.
 """
 import os
 import sys
 import argparse
 import siliconcompiler
 import fusesoc
-from fusesoc.coremanager import CoreManager
-from fusesoc.provider import get_providers
-from fusesoc import utils
-from fusesoc import config
-from fusesoc import error
+import subprocess
+import git
 
 def parse_args(): 
     """ 
@@ -29,8 +26,14 @@ def main():
     Main function to parse args, setup fusesoc and siliconcompiler, and run the flow
     """
     args = parse_args()
+    home_dir = git.Repo('.', search_parent_directories=True).working_tree_dir
 
-    
+    # Temporary Behavior to Validate Imports
+    p = subprocess.run(["fusesoc", "run", f"--target={args.fusesoc_target}", args.fusesoc_core], capture_output=True, text=True, cwd=)
+    if p.returncode != 0:
+        print("Fusesoc run failed:")
+        print(p.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
