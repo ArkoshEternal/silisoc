@@ -4,3 +4,9 @@
 [submodule "serv"]
 	path = serv
 	url = https://github.com/ArkoshEternal/serv
+[submodule "fusesoc"]
+	path = fusesoc
+	url = git@github.com:olofk/fusesoc.git
+[submodule "edalize"]
+	path = edalize
+	url = git@github.com:olofk/edalize.git
