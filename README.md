@@ -1,8 +1,8 @@
 # SiliSoC
-Enabling [Silicon Compiler](https://github.com/siliconcompiler/siliconcompiler)'s ingestion of [FuseSoC](https://github.com/olofk/fusesoc)'s EDAM file format. 
+Enabling [SiliconCompiler](https://github.com/siliconcompiler/siliconcompiler)'s ingestion of [FuseSoC](https://github.com/olofk/fusesoc)'s EDAM file format.
 
 ## Overview
-Bringing up fusesoc -> siliconcompiler for (https://github.com/olofk/serv)[https://github.com/olofk/serv] as a proof of concept, with an initial focus on: 
+Bringing up fusesoc -> siliconcompiler for <https://github.com/olofk/serv> as a proof of concept, with an initial focus on:
 
   - Vivado Synthesis and Elaboration
   - Verilator Simulation
