@@ -1,9 +1,9 @@
 [submodule "siliconcompiler"]
 	path = siliconcompiler
-	url = https://github.com/ArkoshEternal/siliconcompiler
+	url = git@github.com:siliconcompiler/siliconcompiler.git
 [submodule "serv"]
 	path = serv
-	url = https://github.com/ArkoshEternal/serv
+	url = git@github.com:olofk/serv.git
 [submodule "fusesoc"]
 	path = fusesoc
 	url = git@github.com:olofk/fusesoc.git
