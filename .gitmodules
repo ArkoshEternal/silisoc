@@ -10,3 +10,6 @@
 [submodule "edalize"]
 	path = edalize
 	url = git@github.com:olofk/edalize.git
+[submodule "opentitan"]
+	path = opentitan
+	url = https://github.com/lowRISC/opentitan
