@@ -354,6 +354,96 @@ def _apply_edam_tool_args(project, edam, flow) -> None:
                     step=step, index=index
                 ) 
 
+    # Runtime options apply to the execute/exec_input node in simulation flows.
+    for step, index in flow.get_nodes():
+        node = flow.get_graph_node(step, index)
+        if node.get_tool() != "execute" or node.get_task() != "exec_input":
+            continue
+
+        for opt in run_opts:
+            for tok in shlex.split(opt):
+                project.add(
+                    "tool", "execute", "task", "exec_input", "option", tok,
+                    step=step, index=index
+                )
+
+
+def _apply_edam_plusargs(project, edam) -> None:
+    parameters = edam.get("parameters", {})
+    if not parameters:
+        return
+
+    plusargs = []
+    for name, spec in parameters.items():
+        if spec.get("paramtype") != "plusarg":
+            continue
+
+        # Runtime plusargs are sourced from EDAM only.
+        if "default" not in spec:
+            continue
+
+        value = spec.get("default")
+
+        if isinstance(value, bool):
+            if value:
+                plusargs.append(f"+{name}")
+            continue
+
+        if value is None:
+            continue
+
+        plusargs.append(f"+{name}={value}")
+
+    if not plusargs:
+        return
+
+    flow = project.get_flow()
+    for step, index in flow.get_nodes():
+        node = flow.get_graph_node(step, index)
+        if node.get_tool() != "execute" or node.get_task() != "exec_input":
+            continue
+
+        for plusarg in plusargs:
+            project.add(
+                "tool", "execute", "task", "exec_input", "option", plusarg,
+                step=step, index=index
+            )
+
+
+def _apply_edam_design_parameters(design, used_filesets, edam) -> None:
+    parameters = edam.get("parameters", {})
+    if not parameters:
+        return
+
+    # Apply compile-time parameters/defines to all active filesets so tools can resolve them
+    # regardless of which fileset is selected as primary.
+    for name, spec in parameters.items():
+        paramtype = spec.get("paramtype")
+        if paramtype in ("vlogparam", "generic"):
+            if "default" not in spec:
+                continue
+            value = spec["default"]
+            for fileset in used_filesets:
+                design.set("fileset", fileset, "param", name, str(value))
+
+        elif paramtype == "vlogdefine":
+            if "default" not in spec:
+                continue
+
+            value = spec["default"]
+            if isinstance(value, bool):
+                if not value:
+                    continue
+                define = name
+            elif value is None:
+                define = name
+            else:
+                define = f"{name}={value}"
+
+            for fileset in used_filesets:
+                design.add("fileset", fileset, "define", define)
+    
+
 def run(fs, args):
     
     flags = {"target": args.target or "default"}
@@ -399,7 +489,7 @@ def run(fs, args):
         raise RuntimeError("Setup failed : {}".format(str(e)))
     
     # Create design out of the core and its dependencies
-    design = siliconcompiler.Design(f"{flags["target"]}")
+    design = siliconcompiler.Design(f'{flags["target"]}')
     # Add filesets to design based on files from core and its dependencies
     used_filesets = set()
     for file in edam["files"]:
@@ -416,16 +506,19 @@ def run(fs, args):
         else:
             logger.warning(f"File type '{file['file_type']}' is not recognized and will be ignored.")
 
+    _apply_edam_design_parameters(design, used_filesets, edam)
+
     # TODO: add cocotb support
     
     # Instance a project based on flow or tool type
     flow = core.get_flow(flags)
     project = FLOWBOX.get(flow)(design) if flow else TOOLBOX.get(flags.get("tool"))(design)
-    for fileset in used_filesets:
+    for fileset in sorted(used_filesets, key=lambda fileset: (fileset != "rtl", fileset)):
         project.add_fileset(fileset)
     project.set_flow(DVFlow(tool=(flags.get("tool")) if not flow else edam["flow_options"]["tool"]))
 
     _apply_edam_tool_args(project, edam, flow)
+    _apply_edam_plusargs(project, edam)
     project.run()
     project.summary()
 
