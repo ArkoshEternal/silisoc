@@ -1,0 +1,6 @@
+name: "::library_importer"
+description: "Generator which imports a SiliconCompiler library as fusesoc core"
+generators:
+  library_importer:
+    interpreter: python3
+    command: library_importer.py
