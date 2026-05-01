@@ -17,11 +17,11 @@ import siliconcompiler
 import argcomplete
 
 from fusesoc import signature
-from fusesoc import Edalizer
+from fusesoc.edalizer import Edalizer
 from siliconcompiler.flows.dvflow import DVFlow
 
 try:
-    from fusesoc.version import version as __version__
+    from silisoc.version import version as __version__
 except ImportError:
     __version__ = "unknown"
 
@@ -348,11 +348,12 @@ def run(fs, args):
         exit(1)
 
     # half-way edalize it
+    work_root = os.path.abspath("build")
     edalizer = Edalizer(
         toplevel=core.name,
         flags=flags,
         core_manager=fs.cm,
-        work_root="build",
+        work_root=work_root,
         export_root=None,
         system_name=None,
         resolve_env_vars=False,
@@ -366,13 +367,19 @@ def run(fs, args):
     
     # Create design out of the core and its dependencies
     design = siliconcompiler.Design(f"{flags["target"]}")
-    # assume topmodule always in RTL fileset for now, but make more flexible in the future
-    design.set_topmodule(edam["toplevel"], fileset="rtl")
     # Add filesets to design based on files from core and its dependencies
+    used_filesets = set()
     for file in edam["files"]:
         fileset = FILETYPE_MAP.get(file["file_type"])
         if fileset:
-            design.add_file(file["name"], fileset=fileset)
+            if fileset not in used_filesets:
+                used_filesets.add(fileset)
+                design.set_topmodule(edam["toplevel"], fileset=fileset)
+
+            file_path = file["name"]
+            if not os.path.isabs(file_path):
+                file_path = os.path.normpath(os.path.join(work_root, file_path))
+            design.add_file(file_path, fileset=fileset)
         else:
             logger.warning(f"File type '{file['file_type']}' is not recognized and will be ignored.")
 
@@ -381,8 +388,11 @@ def run(fs, args):
     # Instance a project based on flow or tool type
     flow = core.get_flow(flags)
     project = FLOWBOX.get(flow)(design) if flow else TOOLBOX.get(flags.get("tool"))(design)
-    project.add_fileset(design.getkeys("filesets"))
-    project.set_flow(DVFlow(tool=flags.get("tool")) if not flow else edam["flow_options"]["flow"])
+    for fileset in used_filesets:
+        project.add_fileset(fileset)
+    print(f"Running flow '{flow}' with tool '{flags.get('tool')}' for target '{flags['target']}'")
+    project.set_flow(DVFlow(tool=(flags.get("tool")) if not flow else edam["flow_options"]["tool"]))
+
     project.run()
     project.summary()
 
@@ -659,6 +669,9 @@ def _add_run_parser(subparsers):
         action="store_true",
         help="Allow additional properties in core files",
     )
+    parser_run.add_argument(
+        "system", help="Select a system to operate on"
+    ).completer = CoreCompleter()
     parser_run.add_argument(
         "backendargs", nargs=argparse.REMAINDER, help="arguments to be sent to backend"
     )
