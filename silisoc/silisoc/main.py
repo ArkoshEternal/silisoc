@@ -6,7 +6,7 @@
 
 import argparse
 import os
-import pathlib
+import shlex
 import shutil
 import signal
 import sys
@@ -321,6 +321,39 @@ def gen_clean(fs, args):
     print(f"Cleaned generator cache: {cachedir}")
 
 
+def _apply_edam_tool_args(project, edam, flow) -> None:
+    # If flow is defined, extract relevant tool args from flow options
+    if flow: 
+        # Flow API
+        flow_opts = edam.get("flow_options", {})
+        tool = flow_opts.get("tool")
+        
+        tool_opts = flow_opts.get(f"{tool}_options", [])
+        run_opts = flow_opts.get(f"{tool}_run_options", []) 
+
+    else: 
+        # Tool API
+        tool = edam.get("default_tool")
+        raw = edam.get("tool_options", {})
+        tool_opts = raw.get(f"{tool}_options", []) if tool else []
+        run_opts = raw.get(f"run_options", []) if tool else []
+
+    # Discover actual tasks for this tool from active flow
+    flow = project.get_flow()
+    for step, index in flow.get_nodes():
+        node = flow.get_graph_node(step, index)
+        if node.get_tool() != tool:
+            continue
+        task = node.get_task()
+
+        # Generic passthrough: split safely into SC option atoms
+        for opt in tool_opts:
+            for tok in shlex.split(opt):
+                project.add(
+                    "tool", tool, "task", task, "option", tok,
+                    step=step, index=index
+                ) 
+
 def run(fs, args):
     
     flags = {"target": args.target or "default"}
@@ -383,16 +416,16 @@ def run(fs, args):
         else:
             logger.warning(f"File type '{file['file_type']}' is not recognized and will be ignored.")
 
-    # TODO: support cocotb stuff
+    # TODO: add cocotb support
     
     # Instance a project based on flow or tool type
     flow = core.get_flow(flags)
     project = FLOWBOX.get(flow)(design) if flow else TOOLBOX.get(flags.get("tool"))(design)
     for fileset in used_filesets:
         project.add_fileset(fileset)
-    print(f"Running flow '{flow}' with tool '{flags.get('tool')}' for target '{flags['target']}'")
     project.set_flow(DVFlow(tool=(flags.get("tool")) if not flow else edam["flow_options"]["tool"]))
 
+    _apply_edam_tool_args(project, edam, flow)
     project.run()
     project.summary()
 
@@ -455,7 +488,6 @@ class ToolCompleter:
                 pass
         return tools
 
-
 class GenCompleter:
     def __call__(self, parsed_args, **kwargs):
         config = Config(parsed_args.config)
@@ -463,7 +495,6 @@ class GenCompleter:
         fs = Fusesoc(config)
         cores = fs.get_generators()
         return cores
-
 
 def _add_global_args(parser):
     # Global actions
