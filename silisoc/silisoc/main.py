@@ -35,11 +35,11 @@ from fusesoc.librarymanager import Library
 
 logger = logging.getLogger(__name__)
 
-#TODO: add more toolbox mappings to translate between 
+# TODO: add more toolbox mappings to translate between
 # fusesoc tool types and siliconcompiler project types
 
 FLOWBOX: dict[str, type[siliconcompiler.Project]] = {
-    "sim" : siliconcompiler.Sim,
+    "sim": siliconcompiler.Sim,
     "lint": siliconcompiler.Lint,
     "vivado": siliconcompiler.FPGA,
 }
@@ -54,13 +54,14 @@ FLOWTOOLBOX = {
     "lint": LintFlow,
 }
 
-FILETYPE_MAP: dict[str, str] = {  
+FILETYPE_MAP: dict[str, str] = {
     "systemVerilogSource": "rtl",
     "verilogSource": "rtl",
     "cppSource": "testbench.verilator",
     "SDC": "sdc",
     "XDC": "xdc",
 }
+
 
 def _get_core(cm, core_name):
     matches = set()
@@ -329,20 +330,20 @@ def gen_clean(fs, args):
 
 def _apply_edam_tool_args(project, edam, flow) -> None:
     # If flow is defined, extract relevant tool args from flow options
-    if flow: 
+    if flow:
         # Flow API
         flow_opts = edam.get("flow_options", {})
         tool = flow_opts.get("tool")
-        
-        tool_opts = flow_opts.get(f"{tool}_options", [])
-        run_opts = flow_opts.get(f"{tool}_run_options", []) 
 
-    else: 
+        tool_opts = flow_opts.get(f"{tool}_options", [])
+        run_opts = flow_opts.get(f"{tool}_run_options", [])
+
+    else:
         # Tool API
         tool = edam.get("default_tool")
         raw = edam.get("tool_options", {})
         tool_opts = raw.get(f"{tool}_options", []) if tool else []
-        run_opts = raw.get(f"run_options", []) if tool else []
+        run_opts = raw.get("run_options", []) if tool else []
 
     # Discover actual tasks for this tool from active flow
     flow = project.get_flow()
@@ -356,9 +357,8 @@ def _apply_edam_tool_args(project, edam, flow) -> None:
         for opt in tool_opts:
             for tok in shlex.split(opt):
                 project.add(
-                    "tool", tool, "task", task, "option", tok,
-                    step=step, index=index
-                ) 
+                    "tool", tool, "task", task, "option", tok, step=step, index=index
+                )
 
     # Runtime options apply to the execute/exec_input node in simulation flows.
     for step, index in flow.get_nodes():
@@ -369,8 +369,14 @@ def _apply_edam_tool_args(project, edam, flow) -> None:
         for opt in run_opts:
             for tok in shlex.split(opt):
                 project.add(
-                    "tool", "execute", "task", "exec_input", "option", tok,
-                    step=step, index=index
+                    "tool",
+                    "execute",
+                    "task",
+                    "exec_input",
+                    "option",
+                    tok,
+                    step=step,
+                    index=index,
                 )
 
 
@@ -411,8 +417,14 @@ def _apply_edam_plusargs(project, edam) -> None:
 
         for plusarg in plusargs:
             project.add(
-                "tool", "execute", "task", "exec_input", "option", plusarg,
-                step=step, index=index
+                "tool",
+                "execute",
+                "task",
+                "exec_input",
+                "option",
+                plusarg,
+                step=step,
+                index=index,
             )
 
 
@@ -455,11 +467,13 @@ def _get_project_flow(flow_name, tool_name):
     if flow_factory:
         return flow_factory(tool=tool_name)
 
-    raise ValueError(f"Unsupported SiliconCompiler flow mapping for FuseSoC flow '{flow_name}'")
-    
+    raise ValueError(
+        f"Unsupported SiliconCompiler flow mapping for FuseSoC flow '{flow_name}'"
+    )
+
 
 def run(fs, args):
-    
+
     flags = {"target": args.target or "default"}
     if args.tool:
         flags["tool"] = args.tool
@@ -501,9 +515,9 @@ def run(fs, args):
         raise RuntimeError(e.msg)
     except RuntimeError as e:
         raise RuntimeError("Setup failed : {}".format(str(e)))
-    
+
     # Create design out of the core and its dependencies
-    design = siliconcompiler.Design(f'{flags["target"]}')
+    design = siliconcompiler.Design(f"{flags['target']}")
     # Add filesets to design based on files from core and its dependencies
     used_filesets = set()
     for file in edam["files"]:
@@ -518,16 +532,22 @@ def run(fs, args):
                 file_path = os.path.normpath(os.path.join(work_root, file_path))
             design.add_file(file_path, fileset=fileset)
         else:
-            logger.warning(f"File type '{file['file_type']}' is not recognized and will be ignored.")
+            logger.warning(
+                f"File type '{file['file_type']}' is not recognized and will be ignored."
+            )
 
     _apply_edam_design_parameters(design, used_filesets, edam)
 
     # TODO: add cocotb support
-    
+
     # Instance a project based on flow or tool type
     flow = core.get_flow(flags)
-    project = FLOWBOX.get(flow)(design) if flow else TOOLBOX.get(flags.get("tool"))(design)
-    for fileset in sorted(used_filesets, key=lambda fileset: (fileset != "rtl", fileset)):
+    project = (
+        FLOWBOX.get(flow)(design) if flow else TOOLBOX.get(flags.get("tool"))(design)
+    )
+    for fileset in sorted(
+        used_filesets, key=lambda fileset: (fileset != "rtl", fileset)
+    ):
         project.add_fileset(fileset)
     selected_tool = (flags.get("tool")) if not flow else edam["flow_options"]["tool"]
     project.set_flow(_get_project_flow(flow, selected_tool))
@@ -536,6 +556,7 @@ def run(fs, args):
     _apply_edam_plusargs(project, edam)
     project.run()
     project.summary()
+
 
 def config(fs, args):
     conf = Config(path=args.config if args.config else None)
@@ -596,6 +617,7 @@ class ToolCompleter:
                 pass
         return tools
 
+
 class GenCompleter:
     def __call__(self, parsed_args, **kwargs):
         config = Config(parsed_args.config)
@@ -603,6 +625,7 @@ class GenCompleter:
         fs = Fusesoc(config)
         cores = fs.get_generators()
         return cores
+
 
 def _add_global_args(parser):
     # Global actions
@@ -631,7 +654,9 @@ def _add_global_args(parser):
     parser.add_argument("--log-file", help="Write log messages to file")
     parser.add_argument("--ssh-trustfile", help="Override trustfile in fusesoc.conf")
 
+
 # TODO: implement _add_fetch_parser
+
 
 def _add_core_parser(subparsers):
     parser_core = subparsers.add_parser(
@@ -836,11 +861,13 @@ def _add_config_parser(subparsers):
 
 
 def get_parser():
-    parser = argparse.ArgumentParser(description="SiliSoC: FuseSoC Interface with a SiliconCompiler engine")
+    parser = argparse.ArgumentParser(
+        description="SiliSoC: FuseSoC Interface with a SiliconCompiler engine"
+    )
     subparsers = parser.add_subparsers()
 
     _add_global_args(parser)
-    #_add_fetch_parser(subparsers)
+    # _add_fetch_parser(subparsers)
     _add_core_parser(subparsers)
     _add_tool_parser(subparsers)
     _add_list_cores_parser(subparsers)
