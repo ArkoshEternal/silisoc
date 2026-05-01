@@ -5,11 +5,16 @@ core into a simple Python data structure.
 It loads the core using FuseSoC and extracts its metadata.
 """
 
-import utils
+from fusesoc.config import Config
+from fusesoc.fusesoc import Fusesoc
 
 # cores for which we've already created a design object,
 # to avoid creating multiple design objects for the same core
 core_lib = {}
+
+
+def _initialize_fusesoc(config_path: str | None = None) -> Fusesoc:
+    return Fusesoc(Config(config_path))
 
 
 class SimpleDesign:
@@ -63,8 +68,7 @@ def _create_design_from_core(core) -> SimpleDesign:
 
 
 def core_to_design(core_vlnv: str, config_path: str | None = None) -> SimpleDesign:
-
-    fs = utils.initialize_fusesoc(config_path)
+    fs = _initialize_fusesoc(config_path)
     core = fs.get_core(core_vlnv)
 
     # search depedency tree and create a design object for
