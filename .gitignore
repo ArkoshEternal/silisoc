@@ -1,5 +1,6 @@
 # Directory used as FuseSoC's work root
 fusesoc_work_root
+build
 
 # Python & packaging artefacts
 __pycache__

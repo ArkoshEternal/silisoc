@@ -1,18 +1,21 @@
+[build-system]
+requires = ["setuptools>=64", "setuptools_scm>=7.1"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "silisoc"
-version = "0.0.1"
-description = "SiliconCompiler ingesting FuseSoC EDAMs"
+dynamic = ["version"]
+description = "fusesoc style with siliconcompiler batteries"
 authors = [
     { name="Duncan Parke", email="duncanparke@proton.me" },
     { name="Hugo McNally", email="hugo.mcnally@gmail.com" },
 ]
 requires-python = ">=3.13"
 
-
 dependencies = [
-   "siliconcompiler @ file:///${PROJECT_ROOT}/siliconcompiler",
-   "fusesoc @ file:///${PROJECT_ROOT}/fusesoc",
-   "edalize @ file:///${PROJECT_ROOT}/edalize",
+   "siliconcompiler",
+   "fusesoc",
+   "edalize",
 ]
 
 [project.optional-dependencies]
@@ -20,3 +23,13 @@ dev = [
     "mypy>=1.11.1",
     "ruff>=0.5.7",
 ]
+
+[tool.ruff]
+line-length = 88
+indent-width = 4
+
+[project.scripts]
+silisoc = "silisoc.main:main"
+
+[tool.setuptools_scm]
+write_to = "silisoc/version.py"
