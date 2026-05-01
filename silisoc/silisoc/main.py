@@ -19,6 +19,7 @@ import argcomplete
 from fusesoc import signature
 from fusesoc.edalizer import Edalizer
 from siliconcompiler.flows.dvflow import DVFlow
+from siliconcompiler.flows.lintflow import LintFlow
 
 try:
     from silisoc.version import version as __version__
@@ -46,6 +47,11 @@ FLOWBOX: dict[str, type[siliconcompiler.Project]] = {
 TOOLBOX: dict[str, type[siliconcompiler.Project]] = {
     "verilator": siliconcompiler.Sim,
     "icarus": siliconcompiler.Sim,
+}
+
+FLOWTOOLBOX = {
+    "sim": DVFlow,
+    "lint": LintFlow,
 }
 
 FILETYPE_MAP: dict[str, str] = {  
@@ -442,6 +448,14 @@ def _apply_edam_design_parameters(design, used_filesets, edam) -> None:
 
             for fileset in used_filesets:
                 design.add("fileset", fileset, "define", define)
+
+
+def _get_project_flow(flow_name, tool_name):
+    flow_factory = FLOWTOOLBOX.get(flow_name)
+    if flow_factory:
+        return flow_factory(tool=tool_name)
+
+    raise ValueError(f"Unsupported SiliconCompiler flow mapping for FuseSoC flow '{flow_name}'")
     
 
 def run(fs, args):
@@ -515,7 +529,8 @@ def run(fs, args):
     project = FLOWBOX.get(flow)(design) if flow else TOOLBOX.get(flags.get("tool"))(design)
     for fileset in sorted(used_filesets, key=lambda fileset: (fileset != "rtl", fileset)):
         project.add_fileset(fileset)
-    project.set_flow(DVFlow(tool=(flags.get("tool")) if not flow else edam["flow_options"]["tool"]))
+    selected_tool = (flags.get("tool")) if not flow else edam["flow_options"]["tool"]
+    project.set_flow(_get_project_flow(flow, selected_tool))
 
     _apply_edam_tool_args(project, edam, flow)
     _apply_edam_plusargs(project, edam)
