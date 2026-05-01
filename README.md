@@ -10,7 +10,13 @@ Bringing up fusesoc -> siliconcompiler for <https://github.com/olofk/serv> as a 
 
 with an iterative model of adding new tools. 
 
+
 ## Initial Exclusions
   - modifications to edam file format
   - proprietary simulators
   - proprietary pdks
+
+## Long Term Support 
+
+This project serves as a proof of concept in enabling resource sharing between multiple flow tools, but is not meant to be the long term home 
+of any potential solutions
