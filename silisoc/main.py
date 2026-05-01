@@ -18,6 +18,7 @@ import argcomplete
 
 from fusesoc import signature
 from fusesoc import Edalizer
+from siliconcompiler.flows.dvflow import DVFlow
 
 try:
     from fusesoc.version import version as __version__
@@ -50,7 +51,9 @@ TOOLBOX: dict[str, type[siliconcompiler.Project]] = {
 FILETYPE_MAP: dict[str, str] = {  
     "systemVerilogSource": "rtl",
     "verilogSource": "rtl",
-
+    "cppSource": "testbench.verilator",
+    "SDC": "sdc",
+    "XDC": "xdc",
 }
 
 def _get_core(cm, core_name):
@@ -363,21 +366,25 @@ def run(fs, args):
     
     # Create design out of the core and its dependencies
     design = siliconcompiler.Design(f"{flags["target"]}")
-    design.set_topmodule(edam["toplevel"])
+    # assume topmodule always in RTL fileset for now, but make more flexible in the future
+    design.set_topmodule(edam["toplevel"], fileset="rtl")
     # Add filesets to design based on files from core and its dependencies
+    for file in edam["files"]:
+        fileset = FILETYPE_MAP.get(file["file_type"])
+        if fileset:
+            design.add_file(file["name"], fileset=fileset)
+        else:
+            logger.warning(f"File type '{file['file_type']}' is not recognized and will be ignored.")
+
+    # TODO: support cocotb stuff
     
     # Instance a project based on flow or tool type
     flow = core.get_flow(flags)
-    project = FLOWBOX.get(flow) if flow else TOOLBOX.get(flags.get("tool"))
-
-    
-
-    
-
-
-
-
-
+    project = FLOWBOX.get(flow)(design) if flow else TOOLBOX.get(flags.get("tool"))(design)
+    project.add_fileset(design.getkeys("filesets"))
+    project.set_flow(DVFlow(tool=flags.get("tool")) if not flow else edam["flow_options"]["flow"])
+    project.run()
+    project.summary()
 
 def config(fs, args):
     conf = Config(path=args.config if args.config else None)
