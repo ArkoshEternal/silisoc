@@ -28,7 +28,6 @@ dev = [
 line-length = 88
 indent-width = 4
 
-
 [project.scripts]
 silisoc = "silisoc.main:main"
 
